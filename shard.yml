@@ -1,0 +1,16 @@
+name: garnet-text-system
+version: 0.1.0
+crystal: ">= 1.19.1"
+license: MIT
+description: Platform system fonts for Garnet text (Core Text on macOS and iOS)
+scripts:
+  postinstall: make -C native
+dependencies:
+  garnet-content:
+    path: ../content
+  garnet-text:
+    path: ../text
+  garnet-text-layout:
+    path: ../text-layout
+  garnet-text-harfbuzz:
+    path: ../text-harfbuzz
