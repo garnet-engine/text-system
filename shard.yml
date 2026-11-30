@@ -7,10 +7,14 @@ scripts:
   postinstall: make -C native
 dependencies:
   garnet-content:
-    path: ../content
+    github: garnet-engine/content
+    branch: main
   garnet-text:
-    path: ../text
+    github: garnet-engine/text
+    branch: main
   garnet-text-layout:
-    path: ../text-layout
+    github: garnet-engine/text-layout
+    branch: main
   garnet-text-harfbuzz:
-    path: ../text-harfbuzz
+    github: garnet-engine/text-harfbuzz
+    branch: main
