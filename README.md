@@ -29,7 +29,19 @@ true whenever the font or Core Text's fallback covers the character, so a
 Elsewhere, `Garnet::Text.system_family` loads the first installed file in
 `Garnet::Text::SYSTEM_FONT_PATHS` (DejaVu Sans, Noto Sans or Liberation Sans
 on Linux, Segoe UI or Arial on Windows) with the HarfBuzz adapter; named
-families need Core Text there.
+families need Core Text there. On Windows the files are looked up in the
+Windows directory's `Fonts` folder (`%WINDIR%\Fonts`), so they are found
+wherever Windows is installed; `Garnet::Text.system_font_paths` lists the
+candidates in order.
+
+On Windows the HarfBuzz, FriBidi and libunibreak libraries come from
+[vcpkg](https://vcpkg.io):
+`vcpkg install "harfbuzz[core]" fribidi libunibreak --triplet x64-windows`,
+with `<vcpkg>\installed\x64-windows\lib` on `CRYSTAL_LIBRARY_PATH` and
+`<vcpkg>\installed\x64-windows\bin` on `PATH` (`garnet build` copies the
+DLLs beside the executable from there). The postinstall `make` has nothing
+to build on Windows but needs GNU make on `PATH` (for example
+`choco install make`).
 
 ## Native piece
 

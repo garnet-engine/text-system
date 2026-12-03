@@ -15,6 +15,39 @@ describe "Garnet::Text.system_family" do
   end
 end
 
+describe "Garnet::Text.system_font_paths" do
+  it "tries bold faces before the regular ones" do
+    bold = T.system_font_paths(bold: true)
+    regular = T.system_font_paths
+    regular.each { |path| bold.should contain(path) }
+    {% if flag?(:win32) %}
+      # The Windows directory's own Segoe UI and Arial files come first.
+      Path.windows(bold.first).basename.downcase.should eq("segoeuib.ttf")
+      Path.windows(regular.first).basename.downcase.should eq("segoeui.ttf")
+    {% else %}
+      bold.should eq(T::SYSTEM_FONT_PATHS[:bold] + T::SYSTEM_FONT_PATHS[:regular])
+      regular.should eq(T::SYSTEM_FONT_PATHS[:regular])
+    {% end %}
+  end
+
+  {% if flag?(:win32) %}
+    it "finds Segoe UI or Arial in the Windows Fonts folder" do
+      windows = ENV["WINDIR"]? || ENV["SystemRoot"]? || "C:\\Windows"
+      fonts = (Path.windows(windows) / "Fonts").to_s.downcase
+      {false, true}.each do |bold|
+        found = T.system_font_paths(bold: bold).find { |path| File.file?(path) }
+        found.should_not be_nil
+        next unless found
+        Path.windows(found).parent.to_s.downcase.should eq(fonts)
+        Path.windows(found).basename.downcase.should match(bold ? /^(segoeuib|arialbd)\.ttf$/ : /^(segoeui|arial)\.ttf$/)
+      end
+      bold = T.system_family(bold: true).fonts.first.shape("Garnet", 20_f32)
+      regular = T.system_family.fonts.first.shape("Garnet", 20_f32)
+      bold.advance_x.should be > regular.advance_x
+    end
+  {% end %}
+end
+
 {% if flag?(:darwin) %}
   describe T::SystemFont do
     it "shapes with kerning, maps clusters to UTF-8 bytes and orders glyphs visually" do

@@ -41,9 +41,9 @@ module Garnet::Text
     # font object. Combine it with other fonts in a `FontFamily` as usual.
     #
     # ```
-    # ui = Garnet::Text::SystemFont.family             # the system UI font
+    # ui = Garnet::Text::SystemFont.family # the system UI font
     # bold = Garnet::Text::SystemFont.family(bold: true)
-    # serif = Garnet::Text::SystemFont.new("Georgia")  # raises Text::Error if not installed
+    # serif = Garnet::Text::SystemFont.new("Georgia") # raises Text::Error if not installed
     # ```
     class SystemFont < Font
       # The family name, or `nil` for the system UI font.
@@ -174,7 +174,9 @@ module Garnet::Text
   {% end %}
 
   # Font files tried, in order, by `.system_family` where Core Text is not
-  # available.
+  # available. The Windows entries assume the usual `C:\Windows`; on Windows,
+  # `.system_font_paths` tries the same files under the actual `%WINDIR%\Fonts`
+  # first.
   SYSTEM_FONT_PATHS = {
     regular: [
       "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -212,9 +214,27 @@ module Garnet::Text
       SystemFont.family(name, bold: bold)
     {% else %}
       raise Error.new("Named system fonts need Core Text; load the font file with HarfBuzzFont") if name
-      paths = bold ? SYSTEM_FONT_PATHS[:bold] + SYSTEM_FONT_PATHS[:regular] : SYSTEM_FONT_PATHS[:regular]
+      paths = system_font_paths(bold: bold)
       path = paths.find { |candidate| File.file?(candidate) } || raise Error.new("No system font found; tried #{paths.join(", ")}")
       FontFamily.new([HarfBuzzFont.load(Content::FileSource.new(path)).as(Font)])
     {% end %}
+  end
+
+  # The font files `.system_family` tries, in order, where Core Text is not
+  # available: the bold faces first when *bold*, then the regular ones. On
+  # Windows the Segoe UI and Arial files in the Windows directory's `Fonts`
+  # folder (`%WINDIR%`, or `%SystemRoot%`) come first, so a Windows
+  # installation on another drive still finds them.
+  def self.system_font_paths(*, bold : Bool = false) : Array(String)
+    paths = bold ? SYSTEM_FONT_PATHS[:bold] + SYSTEM_FONT_PATHS[:regular] : SYSTEM_FONT_PATHS[:regular].dup
+    {% if flag?(:win32) %}
+      if windows = ENV["WINDIR"]? || ENV["SystemRoot"]?
+        fonts = Path.windows(windows) / "Fonts"
+        regular = ["segoeui.ttf", "arial.ttf"]
+        names = bold ? ["segoeuib.ttf", "arialbd.ttf"] + regular : regular
+        paths = names.map { |name| (fonts / name).to_s } + paths
+      end
+    {% end %}
+    paths.uniq
   end
 end
