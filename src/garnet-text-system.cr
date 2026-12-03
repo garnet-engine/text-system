@@ -3,6 +3,7 @@ require "garnet-text"
 require "garnet-text-layout"
 {% unless flag?(:darwin) %}
   require "garnet-text-harfbuzz"
+  require "./garnet-text-system/installed_fonts"
 {% end %}
 
 {% if flag?(:darwin) %}
@@ -203,7 +204,10 @@ module Garnet::Text
   # The platform's default interface font as a `FontFamily`: the system UI
   # font through Core Text on macOS and iOS (`SystemFont`), otherwise the
   # first installed file in `SYSTEM_FONT_PATHS` through HarfBuzz. Pass
-  # *name* to pick an installed family instead (Core Text only).
+  # *name* to pick an installed family instead: through Core Text on Apple
+  # platforms, the Windows font registry on Windows and fontconfig elsewhere
+  # (see `InstalledFonts`). A family without a bold face falls back to its
+  # regular face; one that is not installed raises `Text::Error`.
   #
   # ```
   # family = Garnet::Text.system_family
@@ -213,9 +217,13 @@ module Garnet::Text
     {% if flag?(:darwin) %}
       SystemFont.family(name, bold: bold)
     {% else %}
-      raise Error.new("Named system fonts need Core Text; load the font file with HarfBuzzFont") if name
-      paths = system_font_paths(bold: bold)
-      path = paths.find { |candidate| File.file?(candidate) } || raise Error.new("No system font found; tried #{paths.join(", ")}")
+      if name
+        path = InstalledFonts.find(name, bold: bold) || (bold ? InstalledFonts.find(name) : nil) ||
+               raise Error.new("Font family #{name.inspect} is not installed")
+      else
+        paths = system_font_paths(bold: bold)
+        path = paths.find { |candidate| File.file?(candidate) } || raise Error.new("No system font found; tried #{paths.join(", ")}")
+      end
       FontFamily.new([HarfBuzzFont.load(Content::FileSource.new(path)).as(Font)])
     {% end %}
   end
