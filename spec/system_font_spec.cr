@@ -48,6 +48,40 @@ describe "Garnet::Text.system_font_paths" do
   {% end %}
 end
 
+{% unless flag?(:darwin) %}
+  describe T::InstalledFonts do
+    it "matches Windows font registry entries by family and face" do
+      T::InstalledFonts.registry_entry?("Arial (TrueType)", "Arial", false).should be_true
+      T::InstalledFonts.registry_entry?("Arial Bold (TrueType)", "arial", true).should be_true
+      T::InstalledFonts.registry_entry?("Arial Bold (TrueType)", "Arial", false).should be_false
+      T::InstalledFonts.registry_entry?("Arial Black (TrueType)", "Arial", false).should be_false
+      T::InstalledFonts.registry_entry?("Cambria & Cambria Math (TrueType)", "Cambria Math", false).should be_true
+      T::InstalledFonts.registry_entry?("Segoe UI Variable (TrueType)", "Segoe UI", false).should be_false
+    end
+
+    it "resolves registry file values against the Fonts folder unless absolute" do
+      T::InstalledFonts.registry_path("arialbd.ttf", "C:\\Windows\\Fonts").should eq("C:\\Windows\\Fonts\\arialbd.ttf")
+      T::InstalledFonts.registry_path("C:\\Users\\me\\Fonts\\x.ttf", "C:\\Windows\\Fonts").should eq("C:\\Users\\me\\Fonts\\x.ttf")
+    end
+
+    it "raises for a family that is not installed" do
+      expect_raises(T::Error, /not installed/) { T.system_family("No Such Garnet Family") }
+    end
+
+    {% if flag?(:win32) %}
+      it "opens installed Windows families by name, with their bold faces" do
+        {"Arial" => {"arial.ttf", "arialbd.ttf"}, "Georgia" => {"georgia.ttf", "georgiab.ttf"}}.each do |family, (regular, bold)|
+          Path.windows(T::InstalledFonts.find(family).to_s).basename.downcase.should eq(regular)
+          Path.windows(T::InstalledFonts.find(family, bold: true).to_s).basename.downcase.should eq(bold)
+        end
+        regular = T.system_family("Arial").fonts.first.shape("Garnet", 20_f32)
+        bold = T.system_family("Arial", bold: true).fonts.first.shape("Garnet", 20_f32)
+        bold.advance_x.should be > regular.advance_x
+      end
+    {% end %}
+  end
+{% end %}
+
 {% if flag?(:darwin) %}
   describe T::SystemFont do
     it "shapes with kerning, maps clusters to UTF-8 bytes and orders glyphs visually" do

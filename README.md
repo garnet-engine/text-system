@@ -7,7 +7,7 @@ font files for interface text.
 ```crystal
 family = Garnet::Text.system_family               # the system UI font
 bold = Garnet::Text.system_family(bold: true)
-serif = Garnet::Text.system_family("Georgia")     # an installed family (Core Text)
+serif = Garnet::Text.system_family("Georgia")     # an installed family, by name
 world.add_plugin(MyHud.new(family))
 ```
 
@@ -28,11 +28,17 @@ true whenever the font or Core Text's fallback covers the character, so a
 
 Elsewhere, `Garnet::Text.system_family` loads the first installed file in
 `Garnet::Text::SYSTEM_FONT_PATHS` (DejaVu Sans, Noto Sans or Liberation Sans
-on Linux, Segoe UI or Arial on Windows) with the HarfBuzz adapter; named
-families need Core Text there. On Windows the files are looked up in the
-Windows directory's `Fonts` folder (`%WINDIR%\Fonts`), so they are found
-wherever Windows is installed; `Garnet::Text.system_font_paths` lists the
-candidates in order.
+on Linux, Segoe UI or Arial on Windows) with the HarfBuzz adapter. On Windows
+the files are looked up in the Windows directory's `Fonts` folder
+(`%WINDIR%\Fonts`), so they are found wherever Windows is installed;
+`Garnet::Text.system_font_paths` lists the candidates in order.
+
+Named families work there too. `system_family("Georgia", bold: true)` finds
+the face's file through `Garnet::Text::InstalledFonts`. On Windows that is
+the font registry (per-user fonts first, then the machine's); elsewhere it is
+fontconfig's `fc-match`, accepted only when it answers with the family
+asked for. A family without a bold face falls back to its regular face, and a
+family that is not installed raises `Text::Error`.
 
 On Windows the HarfBuzz, FriBidi and libunibreak libraries come from
 [vcpkg](https://vcpkg.io):
